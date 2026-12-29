@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story2Shorts</title>
+<style>
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:#101323;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:20px;
+}
+header {
+  text-align:center;
+  padding:20px;
+}
+header h1 {color:#a78bfa;font-size:32px}
+.card {
+  background:#20263b;
+  padding:18px;
+  border-radius:15px;
+  margin:15px 0;
+}
+textarea,input {
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  border:1px solid #555;
+  border-radius:9px;
+  background:#111827;
+  color:white;
+  font-size:16px;
+}
+button {
+  background:#8b5cf6;
+  color:white;
+  border:0;
+  padding:13px;
+  border-radius:9px;
+  margin:5px 2px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.scene {
+  background:#303750;
+  padding:15px;
+  border-radius:12px;
+  margin:12px 0;
+}
+h2 {color:#c4b5fd}
+small {color:#aaa}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🎬 Story2Shorts</h1>
+<p>Your personal YouTube Shorts studio</p>
+</header>
+
+<div class="card">
+<h2>📝 Create Your Story</h2>
+<textarea id="story" rows="5"
+placeholder="Enter your story idea here..."></textarea>
+
+<input id="characters"
+placeholder="Characters (e.g. Ethan, Steve, Mum)">
+
+<button onclick="generate()">Generate Scenes</button>
+<button onclick="example()">Example Story</button>
+</div>
+
+<div class="card">
+<h2>🎭 Character Models</h2>
+<textarea id="models" rows="4"
+placeholder="Describe your characters and outfits..."></textarea>
+</div>
+
+<div class="card">
+<h2>🎥 Your Storyboard</h2>
+<div id="scenes">Your scenes will appear here.</div>
+<button onclick="copyAll()">Copy All Scenes</button>
+<button onclick="save()">Save Project</button>
+<button onclick="download()">Download Storyboard</button>
+</div>
+
+<div class="card">
+<h2>📁 Saved Projects</h2>
+<div id="saved">No saved projects yet.</div>
+</div>
+
+<script>
+let currentScenes = [];
+
+function generate() {
+ const story = document.getElementById("story").value.trim();
+ const characters = document.getElementById("characters").value;
+ const models = document.getElementById("models").value;
+
+ if (!story) {
+  alert("Please enter a story first!");
+  return;
+ }
+
+ const sentences = story.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [story];
+ const groups = [];
+ const size = Math.ceil(sentences.length / 5);
+
+ for(let i=0;i<sentences.length;i+=size) {
+  groups.push(sentences.slice(i,i+size).join(" ").trim());
+ }
+
+ currentScenes = groups.map((text,i) => ({
+  number:i+1,
+  text,
+  characters,
+  models
+ }));
+
+ showScenes();
+}
+
+function showScenes() {
+ const box = document.getElementById("scenes");
+ box.innerHTML = "";
+
+ currentScenes.forEach((s,i) => {
+  const div = document.createElement("div");
+  div.className = "scene";
+
+  const title = document.createElement("h2");
+  title.textContent = "Scene " + s.number;
+
+  const description = document.createElement("p");
+  description.textContent = s.text;
+
+  const location = document.createElement("p");
+  location.textContent = "📍 Location: Choose the setting that fits this scene.";
+
+  const people = document.createElement("p");
+  people.textContent = "👥 Characters: " + (s.characters || "Add characters above");
+
+  const prompt = document.createElement("p");
+  prompt.textContent = "🎨 Video prompt: Roblox-style 3D animation, consistent character appearances, expressive faces, cinematic camera angles, detailed environment. Action: " + s.text;
+
+  const copy = document.createElement("button");
+  copy.textContent = "Copy Scene";
+  copy.onclick = () => {
+   navigator.clipboard.writeText(
+    "Scene " + s.number + "\n" +
+    s.text + "\n" +
+    "Characters: " + s.characters + "\n" +
+    "Character designs: " + s.models + "\n" +
+    prompt.textContent
+   );
+   alert("Scene copied!");
+  };
+
+  div.append(title,description,location,people,prompt,copy);
+  box.appendChild(div);
+ });
+}
+
+function example() {
+ document.getElementById("story").value =
+ "Ethan received only five dollars for Christmas while his brother received one hundred. Ethan felt forgotten by his family. He decided to start a lemonade business. He worked hard every day and saved his money. Eventually his business became incredibly successful. His family discovered how much money he had made. Suddenly everyone wanted to be his friend.";
+ document.getElementById("characters").value = "Ethan, Steve, Mum, Dad";
+}
+
+function copyAll() {
+ const text = currentScenes.map(s =>
+  "SCENE " + s.number + "\n" + s.text
+ ).join("\n\n");
+
+ if(!text) return alert("Generate scenes first!");
+
+ navigator.clipboard.writeText(text);
+ alert("All scenes copied!");
+}
+
+function save() {
+ const projects = JSON.parse(localStorage.getItem("projects") || "[]");
+
+ const project = {
+  name:"Story " + (projects.length+1),
+  story:document.getElementById("story").value,
+  characters:document.getElementById("characters").value,
+  models:document.getElementById("models").value
+ };
+
+ projects.push(project);
+ localStorage.setItem("projects",JSON.stringify(projects));
+ showSaved();
+ alert("Project saved!");
+}
+
+function showSaved() {
+ const projects = JSON.parse(localStorage.getItem("projects") || "[]");
+ const box = document.getElementById("saved");
+ box.innerHTML = "";
+
+ projects.forEach((p,i) => {
+  const div = document.createElement("div");
+  div.className = "scene";
+
+  const title = document.createElement("p");
+  title.textContent = p.name;
+
+  const open = document.createElement("button");
+  open.textContent = "Open";
+  open.onclick = () => {
+   document.getElementById("story").value = p.story;
+   document.getElementById("characters").value = p.characters;
+   document.getElementById("models").value = p.models;
+   generate();
+  };
+
+  const del = document.createElement("button");
+  del.textContent = "Delete";
+  del.onclick = () => {
+   projects.splice(i,1);
+   localStorage.setItem("projects",JSON.stringify(projects));
+   showSaved();
+  };
+
+  div.append(title,open,del);
+  box.appendChild(div);
+ });
+}
+
+function download() {
+ if(!currentScenes.length) return alert("Generate scenes first!");
+
+ const text = currentScenes.map(s =>
+  "SCENE " + s.number + "\n" + s.text
+ ).join("\n\n");
+
+ const file = new Blob([text],{type:"text/plain"});
+ const link = document.createElement("a");
+ link.href = URL.createObjectURL(file);
+ link.download = "storyboard.txt";
+ link.click();
+ URL.revokeObjectURL(link.href);
+}
+
+showSaved();
+</script>
+
+</body>
+</html>

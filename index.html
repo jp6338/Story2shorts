@@ -96,31 +96,39 @@ placeholder="Describe your characters and outfits..."></textarea>
 let currentScenes = [];
 
 function generate() {
+ function generate() {
  const story = document.getElementById("story").value.trim();
- const characters = document.getElementById("characters").value;
- const models = document.getElementById("models").value;
+ const characters = document.getElementById("characters").value.trim();
+ const models = document.getElementById("models").value.trim();
 
  if (!story) {
   alert("Please enter a story first!");
   return;
  }
 
- const sentences = story.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [story];
+ const cleanStory = story
+  .replace(/%20/g, " ")
+  .replace(/%0A/gi, "\n")
+  .replace(/%3A/gi, ":");
+
+ const sentences = cleanStory.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleanStory];
+
  const groups = [];
  const size = Math.ceil(sentences.length / 5);
 
- for(let i=0;i<sentences.length;i+=size) {
-  groups.push(sentences.slice(i,i+size).join(" ").trim());
+ for (let i = 0; i < sentences.length; i += size) {
+  groups.push(sentences.slice(i, i + size).join(" ").trim());
  }
 
- currentScenes = groups.map((text,i) => ({
-  number:i+1,
-  text,
-  characters,
-  models
+ currentScenes = groups.map((text, i) => ({
+  number: i + 1,
+  text: text,
+  characters: characters,
+  models: models
  }));
 
  showScenes();
+}
 }
 
 function showScenes() {
